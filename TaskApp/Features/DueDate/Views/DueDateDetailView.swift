@@ -1,20 +1,19 @@
 import SwiftUI
 
 /// La fecha de vencimiento en el detalle: un interruptor para ponerla o quitarla
-/// y, si la tiene, el selector de fecha.
+/// y, si la tiene, el selector de fecha. Edita la fecha a través de un Binding.
 struct DueDateDetailView: View {
-    let plugin: DueDatePlugin
-    let taskID: UUID
+    @Binding var dueDate: Date?
 
     var body: some View {
         Toggle("Fecha de vencimiento", isOn: Binding(
-            get: { plugin.dueDate(for: taskID) != nil },
-            set: { plugin.setDueDate($0 ? Date() : nil, for: taskID) }
+            get: { dueDate != nil },
+            set: { dueDate = $0 ? Date() : nil }
         ))
-        if let date = plugin.dueDate(for: taskID) {
+        if let date = dueDate {
             DatePicker("Vence", selection: Binding(
                 get: { date },
-                set: { plugin.setDueDate($0, for: taskID) }
+                set: { dueDate = $0 }
             ))
         }
     }

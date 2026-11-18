@@ -39,7 +39,7 @@ click 285 $FILA3;   shot 2-tercera-marcada
 click 360 $TITULO2; shot 3-detalle                      # abre «Revisar prácticas»
 xdotool key End; xdotool type --delay 60 " hoy"; sleep 1
 shot 4-detalle-editado                                  # sigue en el detalle
-click 284 150;      shot 4b-detalle-con-fecha           # plugin: «Fecha de vencimiento»
+click 284 161;      shot 4b-detalle-con-fecha           # plugin: «Fecha de vencimiento»
 grep -q taskID "$DUE" 2>/dev/null || fail "El plugin no ha guardado la fecha en $DUE"
 click 42 26;        shot 5-lista-tras-volver            # Back: la fila muestra «Vence: …»
 click 77 106;       shot 6-ajustes                      # Ajustes

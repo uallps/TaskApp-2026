@@ -5,13 +5,13 @@ import SwiftUI
 /// La fecha la edita la vista del plugin de fechas, que el detalle conoce directamente.
 struct TaskDetailView: View {
     @Binding var task: Task
-    let dueDates: DueDatePlugin
+    @Binding var dueDate: Date?
 
     var body: some View {
         Form {
             TextField("Título de la tarea", text: $task.title)
             Toggle("Completada", isOn: $task.isCompleted)
-            DueDateDetailView(plugin: dueDates, taskID: task.id)
+            DueDateDetailView(dueDate: $dueDate)
         }
         .navigationTitle(task.title)
     }

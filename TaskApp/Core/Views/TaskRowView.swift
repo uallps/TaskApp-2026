@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Fila de una tarea. No conoce el ViewModel: recibe los flags y la acción.
-/// Sí conoce el plugin de fechas: le pide su vista (acoplamiento que la sesión 8 quita).
+/// Sí conoce la vista del plugin de fechas (acoplamiento que la sesión 8 quita).
 struct TaskRowView: View {
     let task: Task
-    let dueDates: DueDatePlugin
+    let dueDate: Date?
     let showDueDates: Bool
     let showPriorities: Bool
     let toggleCompletion: () -> Void
@@ -20,7 +20,7 @@ struct TaskRowView: View {
                 Text(task.title)
                     .strikethrough(task.isCompleted)
                 if showDueDates {
-                    DueDateRowView(plugin: dueDates, taskID: task.id)
+                    DueDateRowView(date: dueDate)
                 }
 #if Prioridades
                 if showPriorities, let priority = task.priority {
