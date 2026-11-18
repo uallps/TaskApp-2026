@@ -1,9 +1,14 @@
 import SwiftUI
 
 struct TaskListView: View {
-    @State private var viewModel = TaskListViewModel()
+    @State private var viewModel: TaskListViewModel
     /// La configuración la crea la app y llega por el entorno: es la misma que edita Ajustes.
     @Environment(AppConfig.self) private var config
+
+    /// Quien crea la lista decide dónde se guardan las tareas.
+    init(storageProvider: StorageProvider = JSONStorageProvider()) {
+        _viewModel = State(wrappedValue: TaskListViewModel(storageProvider: storageProvider))
+    }
 
     var body: some View {
         NavigationStack {

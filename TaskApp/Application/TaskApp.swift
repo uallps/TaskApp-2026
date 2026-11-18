@@ -10,7 +10,9 @@ struct TaskApp: App {
         WindowGroup {
 #if os(iOS)
             TabView {
-                TaskListView()
+                TaskListView(storageProvider: config.storageType.makeProvider())
+                    // Las pestañas conservan su estado: al cambiar de almacenamiento se rehace la lista.
+                    .id(config.storageType)
                     .tabItem { Label("Tareas", systemImage: "checklist") }
                 SettingsView()
                     .tabItem { Label("Ajustes", systemImage: "gearshape") }
@@ -29,7 +31,8 @@ struct TaskApp: App {
             } detail: {
                 switch selection {
                 case "tareas":
-                    TaskListView()
+                    // La lista se crea al elegir Tareas, con el almacenamiento elegido en Ajustes.
+                    TaskListView(storageProvider: config.storageType.makeProvider())
                 case "ajustes":
                     SettingsView()
                 default:
