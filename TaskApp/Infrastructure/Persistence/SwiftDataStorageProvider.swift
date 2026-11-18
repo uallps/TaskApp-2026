@@ -11,7 +11,6 @@ final class TaskEntity {
     @Attribute(.unique) var id: UUID
     var title: String
     var isCompleted: Bool
-    var dueDate: Date?
     var priority: Priority?
     /// SwiftData no guarda el orden de la lista: lo guardamos nosotros.
     var position: Int
@@ -20,7 +19,6 @@ final class TaskEntity {
         id = task.id
         title = task.title
         isCompleted = task.isCompleted
-        dueDate = task.dueDate
         priority = task.priority
         self.position = position
     }
@@ -29,14 +27,13 @@ final class TaskEntity {
     func update(from task: Task, position: Int) {
         title = task.title
         isCompleted = task.isCompleted
-        dueDate = task.dueDate
         priority = task.priority
         self.position = position
     }
 
     /// La tarea que usan las vistas.
     var task: Task {
-        Task(id: id, title: title, isCompleted: isCompleted, dueDate: dueDate, priority: priority)
+        Task(id: id, title: title, isCompleted: isCompleted, priority: priority)
     }
 }
 

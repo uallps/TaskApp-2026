@@ -4,6 +4,8 @@ struct TaskListView: View {
     @State private var viewModel: TaskListViewModel
     /// La configuración la crea la app y llega por el entorno: es la misma que edita Ajustes.
     @Environment(AppConfig.self) private var config
+    /// El plugin de fechas también llega por el entorno; la lista se lo pasa a la fila y al detalle.
+    @Environment(DueDatePlugin.self) private var dueDates
 
     /// Quien crea la lista decide dónde se guardan las tareas.
     init(storageProvider: StorageProvider = JSONStorageProvider()) {
@@ -28,9 +30,10 @@ struct TaskListView: View {
 
     /// Una fila: enlace al detalle de la tarea, con menú contextual para borrarla.
     private func taskRow(task: Task) -> some View {
-        NavigationLink(destination: TaskDetailView(task: binding(for: task))) {
+        NavigationLink(destination: TaskDetailView(task: binding(for: task), dueDates: dueDates)) {
             TaskRowView(
                 task: task,
+                dueDates: dueDates,
                 showDueDates: config.showDueDates,
                 showPriorities: config.showPriorities,
                 toggleCompletion: { viewModel.toggleCompletion(id: task.id) }

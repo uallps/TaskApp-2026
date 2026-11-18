@@ -15,35 +15,50 @@ TRAITS=()
 swift build --product TaskApp "${TRAITS[@]}" || exit 1
 BIN="$(swift build --product TaskApp "${TRAITS[@]}" --show-bin-path)/TaskApp"
 
-# Empezar sin datos guardados: tareas (JSON) y ajustes (UserDefaults).
+# Empezar sin datos guardados: tareas y fechas (JSON) y ajustes (UserDefaults).
 # En el contenedor de GitHub, $HOME (/github/home) no es la carpeta personal del usuario
-# (/root): se borra en las dos.
-for h in "$HOME" "$(getent passwd "$(id -un)" | cut -d: -f6)"; do
-    rm -f "$h/Documents/tasks.json" "$h/.config/TaskApp.plist"
+# (/root), que es donde guarda Foundation: se borra en las dos.
+REAL_HOME="$(getent passwd "$(id -un)" | cut -d: -f6)"
+for h in "$HOME" "$REAL_HOME"; do
+    rm -f "$h/Documents/tasks.json" "$h/Documents/due-dates.json" "$h/.config/TaskApp.plist"
 done
-echo "Datos guardados antes de empezar:"; find / -xdev \( -name tasks.json -o -name TaskApp.plist \) 2>/dev/null
+DUE="$REAL_HOME/Documents/due-dates.json"
 
 start() { "$BIN" > "$OUT/app.log" 2>&1 & APP=$!; sleep 5; }
 shot()  { import -window root "$OUT/$1.png"; echo "captura: $OUT/$1.png"; }
 click() { xdotool mousemove "$1" "$2" click 1; sleep 1; }
 alive() { kill -0 $APP 2>/dev/null || { echo "La app se ha cerrado"; cat "$OUT/app.log"; exit 1; }; }
+fail()  { echo "FALLO: $1"; cat "$OUT/app.log"; exit 1; }
 
 # Barra lateral (Tareas / Ajustes) a la izquierda; la lista, a la derecha.
-if [ "$VARIANT" = base ]; then FILA3=173; TITULO2=124; else FILA3=188; TITULO2=131; fi
+# Sin fechas, todas las filas tienen la misma altura.
+if [ "$VARIANT" = base ]; then FILA3=173; TITULO2=124; else FILA3=172; TITULO2=116; fi
 
 start; alive; shot 1-inicio
 click 285 $FILA3;   shot 2-tercera-marcada
 click 360 $TITULO2; shot 3-detalle                      # abre «Revisar prácticas»
 xdotool key End; xdotool type --delay 60 " hoy"; sleep 1
 shot 4-detalle-editado                                  # sigue en el detalle
-click 42 26;        shot 5-lista-tras-volver            # Back
+click 284 150;      shot 4b-detalle-con-fecha           # plugin: «Fecha de vencimiento»
+grep -q taskID "$DUE" 2>/dev/null || fail "El plugin no ha guardado la fecha en $DUE"
+click 42 26;        shot 5-lista-tras-volver            # Back: la fila muestra «Vence: …»
 click 77 106;       shot 6-ajustes                      # Ajustes
 click 284 100;      shot 7-sin-fechas                   # Mostrar fechas: no
 click 77 74;        shot 8-tareas-sin-fechas            # Tareas
 alive
 kill $APP; sleep 1
 
-# Al volver a abrir se conservan las tareas y los ajustes.
+# Al volver a abrir se conservan las tareas, las fechas y los ajustes.
 start; alive; shot 9-tras-reiniciar
+grep -q taskID "$DUE" || fail "Se ha perdido la fecha al reiniciar"
+
+# Observador: al borrar la tarea, el plugin borra su fecha.
+xdotool mousemove 360 $TITULO2 click 3; sleep 1; shot 10-menu
+xdotool key Down Return; sleep 1;            shot 11-borrada
+alive
 kill $APP
-echo "Datos guardados al terminar:"; find / -xdev \( -name tasks.json -o -name TaskApp.plist \) 2>/dev/null
+echo "tasks.json:     $(cat "$REAL_HOME/Documents/tasks.json")"
+echo "due-dates.json: $(cat "$DUE")"
+grep -q "Revisar" "$REAL_HOME/Documents/tasks.json" && fail "No se ha borrado la tarea"
+[ "$(cat "$DUE")" = "[]" ] || fail "El plugin no ha borrado la fecha de la tarea borrada"
+echo "Prueba de Linux superada ($VARIANT)"

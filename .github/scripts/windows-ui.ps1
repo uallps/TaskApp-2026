@@ -28,6 +28,10 @@ function Click-Sidebar([string]$text) {
     return $true
 }
 
+# Fichero de fechas del plugin DueDate (la carpeta Documentos del usuario).
+$due = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'due-dates.json'
+function Due-Text { if (Test-Path $due) { (Get-Content $due -Raw).Trim() } else { "" } }
+
 $app = Start-App "$bin\TaskApp.exe" "taskapp"
 if ($app.HasExited) { throw "La app se ha cerrado al arrancar" }
 $w = Get-AppWindow $app.Id
@@ -44,12 +48,17 @@ Snap $w "3-detalle"
 if (-not (Click-Class $w "Edit")) { throw "El detalle no tiene campo de título" }
 Send-Text "{END} hoy"; Snap $w "4-detalle-editado"
 if (-not (Click-Class $w "Edit")) { throw "Al escribir se ha salido del detalle" }
+# Plugin DueDate: poner una fecha desde el detalle.
+if ((Count-Like "Vence:*") -ne 0) { throw "Al empezar no debería haber fechas" }
+if (-not (Click-Text $w "Fecha de vencimiento")) { throw "El detalle no tiene el interruptor del plugin" }
+Snap $w "4b-detalle-con-fecha"
+if ((Due-Text) -notlike "*taskID*") { throw "El plugin no ha guardado la fecha: '$(Due-Text)'" }
 if (-not (Click-Text $w "← Back")) { if (-not (Click-Text $w "Back")) { throw "No hay botón para volver" } }
 Snap $w "5-lista-tras-volver"
 if ((Count-Text "Revisar prácticas hoy") -ne 1) { throw "La lista no muestra el título editado" }
 
 # Ajustes: apagar las fechas y comprobarlo en la lista.
-if ((Count-Like "Vence:*") -ne 1) { throw "Al empezar debería verse una fecha" }
+if ((Count-Like "Vence:*") -ne 1) { throw "La fila debería mostrar la fecha puesta en el detalle" }
 if (-not (Click-Sidebar "Ajustes")) { throw "No está Ajustes en la barra lateral" }
 Snap $w "6-ajustes"
 if (-not (Click-Text $w "Mostrar fechas de vencimiento")) { throw "No está el ajuste de fechas" }
@@ -66,6 +75,15 @@ $w = Get-AppWindow $app.Id
 Snap $w "9-tras-reiniciar"
 if ((Count-Text "Revisar prácticas hoy") -ne 1) { throw "No se ha conservado el título editado" }
 if ((Count-Like "Vence:*") -ne 0) { throw "No se ha conservado el ajuste de fechas" }
+if ((Due-Text) -notlike "*taskID*") { throw "Se ha perdido la fecha al reiniciar" }
+
+# Observador: al borrar la tarea con el menú contextual, el plugin borra su fecha.
+if (-not (Click-Text $w "Revisar prácticas hoy" -Right)) { throw "No está la fila para borrar" }
+Snap $w "10-menu"
+Send-Text "{DOWN}{ENTER}"; Snap $w "11-borrada"
+if ((Count-Text "Revisar prácticas hoy") -ne 0) { throw "No se ha borrado la tarea" }
+Write-Host "due-dates.json: $(Due-Text)"
+if ((Due-Text) -ne "[]") { throw "El plugin no ha borrado la fecha de la tarea borrada" }
 
 Stop-Process -Id $app.Id -Force
 Write-Host "Prueba de Windows superada"

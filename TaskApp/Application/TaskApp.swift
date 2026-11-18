@@ -5,6 +5,14 @@ struct TaskApp: App {
     /// Una sola configuración para toda la app: la comparten Tareas y Ajustes.
     @State private var config = AppConfig()
     @State private var selection: String? = "tareas"
+    @State private var dueDates: DueDatePlugin
+
+    /// Los plugins se crean y se registran una sola vez, al arrancar la app.
+    init() {
+        let dueDates = DueDatePlugin()
+        PluginRegistry.shared.register(dueDates)
+        _dueDates = State(wrappedValue: dueDates)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -18,6 +26,7 @@ struct TaskApp: App {
                     .tabItem { Label("Ajustes", systemImage: "gearshape") }
             }
             .environment(config)
+            .environment(dueDates)
 #else
             NavigationSplitView {
                 List(selection: $selection) {
@@ -40,6 +49,7 @@ struct TaskApp: App {
                 }
             }
             .environment(config)
+            .environment(dueDates)
 #endif
         }
     }
