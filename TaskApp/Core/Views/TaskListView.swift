@@ -58,9 +58,11 @@ struct TaskListView: View {
 
     /// Lo mismo para la fecha: leer y escribir se traducen a métodos del plugin.
     private func dueDateBinding(for task: Task) -> Binding<Date?> {
-        Binding(
-            get: { dueDates.dueDate(for: task.id) },
-            set: { dueDates.setDueDate($0, for: task.id) }
+        // El Binding se usa más tarde (al pulsar): guarda el plugin, no la propiedad del entorno.
+        let plugin = dueDates
+        return Binding(
+            get: { plugin.dueDate(for: task.id) },
+            set: { plugin.setDueDate($0, for: task.id) }
         )
     }
 }
