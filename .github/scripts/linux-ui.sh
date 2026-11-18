@@ -54,7 +54,7 @@ grep -q taskID "$DUE" || fail "Se ha perdido la fecha al reiniciar"
 
 # Observador: al borrar la tarea, el plugin borra su fecha.
 xdotool mousemove 360 $TITULO2 click 3; sleep 1; shot 10-menu
-xdotool key Down Return; sleep 1;            shot 11-borrada
+click 360 $((TITULO2 + 34));                 shot 11-borrada   # «Eliminar tarea», bajo el clic
 alive
 kill $APP
 echo "tasks.json:     $(cat "$REAL_HOME/Documents/tasks.json")"
