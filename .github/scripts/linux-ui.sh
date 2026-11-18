@@ -16,7 +16,12 @@ swift build --product TaskApp "${TRAITS[@]}" || exit 1
 BIN="$(swift build --product TaskApp "${TRAITS[@]}" --show-bin-path)/TaskApp"
 
 # Empezar sin datos guardados: tareas (JSON) y ajustes (UserDefaults).
-rm -f ~/Documents/tasks.json ~/.config/TaskApp.plist
+# En el contenedor de GitHub, $HOME (/github/home) no es la carpeta personal del usuario
+# (/root): se borra en las dos.
+for h in "$HOME" "$(getent passwd "$(id -un)" | cut -d: -f6)"; do
+    rm -f "$h/Documents/tasks.json" "$h/.config/TaskApp.plist"
+done
+echo "Datos guardados antes de empezar:"; find / -xdev \( -name tasks.json -o -name TaskApp.plist \) 2>/dev/null
 
 start() { "$BIN" > "$OUT/app.log" 2>&1 & APP=$!; sleep 5; }
 shot()  { import -window root "$OUT/$1.png"; echo "captura: $OUT/$1.png"; }
@@ -41,3 +46,4 @@ kill $APP; sleep 1
 # Al volver a abrir se conservan las tareas y los ajustes.
 start; alive; shot 9-tras-reiniciar
 kill $APP
+echo "Datos guardados al terminar:"; find / -xdev \( -name tasks.json -o -name TaskApp.plist \) 2>/dev/null
