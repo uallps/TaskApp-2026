@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// Registro de plugins. El núcleo habla con el registro, nunca con un plugin concreto.
 final class PluginRegistry {
@@ -35,4 +35,40 @@ final class PluginRegistry {
             plugin.didDeleteTask(id: id)
         }
     }
+
+    // MARK: - Vistas de los plugins
+
+    /// Los plugins que aportan vistas.
+    private var viewPlugins: [any ViewPlugin] {
+        plugins.compactMap { $0 as? any ViewPlugin }
+    }
+
+    /// Lo que añaden a la fila de una tarea los plugins activos, en orden de registro.
+    func taskRowViews(for task: Task) -> [PluginView] {
+        viewPlugins.filter(\.isEnabled).map { plugin in
+            PluginView(id: plugin.name, view: AnyView(plugin.taskRowView(for: task)))
+        }
+    }
+
+    /// Lo que añaden al detalle de una tarea los plugins activos.
+    func taskDetailViews(for task: Task) -> [PluginView] {
+        viewPlugins.filter(\.isEnabled).map { plugin in
+            PluginView(id: plugin.name, view: AnyView(plugin.taskDetailView(for: task)))
+        }
+    }
+
+    /// Los ajustes de todos los plugins, también de los apagados: así se pueden volver a encender.
+    func settingsViews() -> [PluginView] {
+        viewPlugins.map { plugin in
+            PluginView(id: plugin.name, view: AnyView(plugin.settingsView()))
+        }
+    }
+}
+
+/// Una vista aportada por un plugin, lista para un `ForEach`.
+struct PluginView: Identifiable {
+    /// El nombre del plugin: no hay dos iguales.
+    let id: String
+    /// Vistas de tipos distintos guardadas con un tipo común (borrado de tipo).
+    let view: AnyView
 }

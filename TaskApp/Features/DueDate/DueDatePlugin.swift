@@ -1,10 +1,11 @@
-import Foundation
+import SwiftUI
 import Observation
 
-/// Plugin de fechas de vencimiento. Guarda la fecha de cada tarea en su propio fichero
-/// y, como plugin de datos, la borra cuando se borra la tarea.
+/// Plugin de fechas de vencimiento. Guarda la fecha de cada tarea en su propio fichero;
+/// como plugin de datos, la borra cuando se borra la tarea; como plugin de vista,
+/// aporta la fecha de la fila, el selector del detalle y su ajuste.
 @Observable
-final class DueDatePlugin: DataPlugin {
+final class DueDatePlugin: DataPlugin, ViewPlugin {
     let name = "Fechas de vencimiento"
 
     /// Las fechas guardadas. Cada cambio se guarda.
@@ -12,10 +13,12 @@ final class DueDatePlugin: DataPlugin {
         didSet { save() }
     }
 
+    @ObservationIgnored private let config: AppConfig
     @ObservationIgnored private let storageProvider: DueDateStorageProvider
     @ObservationIgnored private var loaded = false
 
-    init(storageProvider: DueDateStorageProvider = JSONDueDateStorageProvider()) {
+    init(config: AppConfig, storageProvider: DueDateStorageProvider = JSONDueDateStorageProvider()) {
+        self.config = config
         self.storageProvider = storageProvider
         _Concurrency.Task { await loadDueDates() }
     }
@@ -55,6 +58,29 @@ final class DueDatePlugin: DataPlugin {
 
     func didDeleteTask(id: UUID) {
         print("\(name): la tarea \(id) ya no existe")
+    }
+
+    // MARK: - ViewPlugin: las vistas que el plugin aporta
+
+    /// El ajuste «Mostrar fechas de vencimiento».
+    var isEnabled: Bool { config.showDueDates }
+
+    func taskRowView(for task: Task) -> some View {
+        DueDateRowView(date: dueDate(for: task.id))
+    }
+
+    func taskDetailView(for task: Task) -> some View {
+        DueDateDetailView(dueDate: Binding(
+            get: { self.dueDate(for: task.id) },
+            set: { self.setDueDate($0, for: task.id) }
+        ))
+    }
+
+    func settingsView() -> some View {
+        Toggle("Mostrar fechas de vencimiento", isOn: Binding(
+            get: { self.config.showDueDates },
+            set: { self.config.showDueDates = $0 }
+        ))
     }
 
     private func save() {

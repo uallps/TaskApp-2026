@@ -3,15 +3,15 @@ import SwiftUI
 @main
 struct TaskApp: App {
     /// Una sola configuración para toda la app: la comparten Tareas y Ajustes.
-    @State private var config = AppConfig()
+    @State private var config: AppConfig
     @State private var selection: String? = "tareas"
-    @State private var dueDates: DueDatePlugin
 
     /// Los plugins se crean y se registran una sola vez, al arrancar la app.
+    /// Es el único sitio del código que nombra cada plugin.
     init() {
-        let dueDates = DueDatePlugin()
-        PluginRegistry.shared.register(dueDates)
-        _dueDates = State(wrappedValue: dueDates)
+        let config = AppConfig()
+        PluginRegistry.shared.register(DueDatePlugin(config: config))
+        _config = State(wrappedValue: config)
     }
 
     var body: some Scene {
@@ -26,7 +26,6 @@ struct TaskApp: App {
                     .tabItem { Label("Ajustes", systemImage: "gearshape") }
             }
             .environment(config)
-            .environment(dueDates)
 #else
             NavigationSplitView {
                 List(selection: $selection) {
@@ -49,7 +48,6 @@ struct TaskApp: App {
                 }
             }
             .environment(config)
-            .environment(dueDates)
 #endif
         }
     }

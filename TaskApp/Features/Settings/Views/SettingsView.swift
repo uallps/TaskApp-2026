@@ -8,7 +8,10 @@ struct SettingsView: View {
         @Bindable var config = config
         Form {
             Section(header: Text("Características")) {
-                Toggle("Mostrar fechas de vencimiento", isOn: $config.showDueDates)
+                // Los ajustes de los plugins (por ejemplo, «Mostrar fechas de vencimiento»).
+                ForEach(PluginRegistry.shared.settingsViews()) { pluginView in
+                    pluginView.view
+                }
 #if Prioridades
                 Toggle("Mostrar prioridades", isOn: $config.showPriorities)
 #endif
