@@ -1,9 +1,15 @@
 # Prueba de interfaz en Windows: arranca la app, pulsa los controles y guarda
 # capturas y la lista de controles en shots/.
+#   windows-ui.ps1                  producto base (sin plugins)
+#   windows-ui.ps1 -Traits Premium  producto Premium: prioridades y plugin de fechas
+param([string]$Traits = "")
 # Los textos son controles Static (se buscan por texto); los botones con estilo
 # los dibuja SwiftOpenUI (Direct2D). La ventana se coloca siempre en (0,0) con 900x700.
 . "$PSScriptRoot/ui.ps1"
-$bin = swift build --product TaskApp --show-bin-path
+$traitArgs = if ($Traits) { @("--traits", $Traits) } else { @() }
+swift build --product TaskApp @traitArgs
+if ($LASTEXITCODE -ne 0) { throw "No compila ($Traits)" }
+$bin = swift build --product TaskApp @traitArgs --show-bin-path
 
 function Count-Text([string]$text) { @(Get-Controls $w | Where-Object { $_.Text -eq $text }).Count }
 function Count-Like([string]$pattern) { @(Get-Controls $w | Where-Object { $_.Text -like $pattern }).Count }
@@ -31,12 +37,30 @@ function Click-Sidebar([string]$text) {
 # Fichero de fechas del plugin DueDate (la carpeta Documentos del usuario).
 $due = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'due-dates.json'
 function Due-Text { if (Test-Path $due) { (Get-Content $due -Raw).Trim() } else { "" } }
+# Empezar sin datos guardados: cada producto se prueba desde cero.
+$docs = [Environment]::GetFolderPath('MyDocuments')
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $docs 'tasks.json'), $due
 
 $app = Start-App "$bin\TaskApp.exe" "taskapp"
 if ($app.HasExited) { throw "La app se ha cerrado al arrancar" }
 $w = Get-AppWindow $app.Id
 Snap $w "1-inicio"
 if ((Count-Text "Preparar clase") -ne 1) { throw "No se ve la lista de tareas" }
+
+# Productos sin el plugin de fechas: ni el detalle ni Ajustes lo muestran.
+if ($Traits -ne "Premium") {
+    if (-not (Click-Text $w "Revisar prácticas")) { throw "No está la fila Revisar prácticas" }
+    Snap $w "2-detalle-sin-plugin"
+    if ((Count-Text "Fecha de vencimiento") -ne 0) { throw "Sin el plugin, el detalle no debería tener fecha" }
+    if (-not (Click-Text $w "← Back")) { if (-not (Click-Text $w "Back")) { throw "No hay botón para volver" } }
+    if (-not (Click-Sidebar "Ajustes")) { throw "No está Ajustes en la barra lateral" }
+    Snap $w "3-ajustes-sin-plugin"
+    if ((Count-Text "Mostrar fechas de vencimiento") -ne 0) { throw "Sin el plugin, Ajustes no debería tener su interruptor" }
+    if (Test-Path $due) { throw "Sin el plugin no debería existir $due" }
+    Stop-Process -Id $app.Id -Force
+    Write-Host "Prueba de Windows superada (base, sin plugins)"
+    exit 0
+}
 
 # Marcar desde la fila no abre el detalle.
 Click-Toggle "Publicar materiales"; Snap $w "2-tercera-marcada"

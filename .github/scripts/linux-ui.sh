@@ -1,8 +1,9 @@
 #!/bin/bash
 # Prueba de interfaz en Linux: pantalla virtual (Xvfb), clics con xdotool y capturas en shots/.
 # Sin gestor de ventanas, la ventana (800x600) queda en la esquina superior izquierda.
-#   linux-ui.sh               producto base
-#   linux-ui.sh Prioridades   producto con el trait Prioridades
+#   linux-ui.sh               producto base (sin plugins)
+#   linux-ui.sh Prioridades   producto con el trait Prioridades (sin plugins)
+#   linux-ui.sh Premium       producto Premium: prioridades y plugin de fechas
 set -u
 VARIANT=${1:-base}
 OUT=shots/$VARIANT
@@ -35,6 +36,18 @@ fail()  { echo "FALLO: $1"; cat "$OUT/app.log"; exit 1; }
 if [ "$VARIANT" = base ]; then FILA3=173; TITULO2=124; else FILA3=172; TITULO2=116; fi
 
 start; alive; shot 1-inicio
+
+# Productos sin el plugin de fechas: ni el detalle ni Ajustes lo muestran y no guarda nada.
+if [ "$VARIANT" != Premium ]; then
+    click 360 $TITULO2; shot 2-detalle-sin-plugin
+    click 42 26
+    click 77 106;       shot 3-ajustes-sin-plugin
+    alive
+    kill $APP
+    [ -e "$DUE" ] && fail "Sin el plugin no debería existir $DUE"
+    echo "Prueba de Linux superada ($VARIANT, sin plugins)"
+    exit 0
+fi
 click 285 $FILA3;   shot 2-tercera-marcada
 click 360 $TITULO2; shot 3-detalle                      # abre «Revisar prácticas»
 xdotool key End; xdotool type --delay 60 " hoy"; sleep 1

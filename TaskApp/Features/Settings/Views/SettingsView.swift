@@ -6,14 +6,21 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var config = config
+        // Los ajustes de los plugins (por ejemplo, «Mostrar fechas de vencimiento»).
+        let pluginSettings = PluginRegistry.shared.settingsViews()
         Form {
             Section(header: Text("Características")) {
-                // Los ajustes de los plugins (por ejemplo, «Mostrar fechas de vencimiento»).
-                ForEach(PluginRegistry.shared.settingsViews()) { pluginView in
+                ForEach(pluginSettings) { pluginView in
                     pluginView.view
                 }
 #if Prioridades
                 Toggle("Mostrar prioridades", isOn: $config.showPriorities)
+#else
+                // Un producto sin características opcionales (el producto base).
+                if pluginSettings.isEmpty {
+                    Text("Este producto no tiene características opcionales.")
+                        .taskCaption()
+                }
 #endif
             }
 #if canImport(SwiftData)

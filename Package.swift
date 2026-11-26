@@ -13,10 +13,14 @@ let backend: Target.Dependency? = nil
 
 let package = Package(
     name: "TaskApp",
-    // Productos de la línea: cada trait activo es una variable de compilación (#if Prioridades).
-    // En Xcode, el mismo papel lo cumple el target «TaskApp Prioridades».
+    // Características y productos de la línea: cada trait activo es una variable de
+    // compilación (#if Prioridades). En Xcode, el mismo papel lo cumple un target por producto.
     traits: [
         .trait(name: "Prioridades", description: "Característica opcional: prioridad de la tarea"),
+        .trait(name: "FechasVencimiento", description: "Característica opcional: plugin de fechas de vencimiento"),
+        // Un producto es una selección de características.
+        .trait(name: "Premium", description: "Producto Premium: prioridades y fechas de vencimiento",
+               enabledTraits: ["Prioridades", "FechasVencimiento"]),
     ],
     dependencies: [
         .package(url: "https://github.com/uallps/SwiftOpenUI.git", branch: "uallps"),

@@ -7,10 +7,13 @@ struct TaskApp: App {
     @State private var selection: String? = "tareas"
 
     /// Los plugins se crean y se registran una sola vez, al arrancar la app.
-    /// Es el único sitio del código que nombra cada plugin.
+    /// Es el único sitio del código que nombra cada plugin. Cada producto registra
+    /// los plugins de sus características: el producto base no registra ninguno.
     init() {
         let config = AppConfig()
+#if FechasVencimiento
         PluginRegistry.shared.register(DueDatePlugin(config: config))
+#endif
         _config = State(wrappedValue: config)
     }
 
