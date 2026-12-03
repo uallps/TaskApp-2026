@@ -18,3 +18,10 @@ struct DueDateDetailView: View {
         }
     }
 }
+
+#Preview {
+    Form {
+        DueDateDetailView(dueDate: .constant(Date()))
+    }
+    .padding()
+}

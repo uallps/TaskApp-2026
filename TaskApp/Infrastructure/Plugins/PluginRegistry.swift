@@ -2,13 +2,15 @@ import SwiftUI
 
 /// Registro de plugins. El núcleo habla con el registro, nunca con un plugin concreto.
 final class PluginRegistry {
-    /// Un único registro para toda la app (patrón Singleton).
+    /// El registro que usa la app (patrón Singleton).
     static let shared = PluginRegistry()
 
     /// Los plugins registrados, en el orden en que se registraron.
     private(set) var plugins: [FeaturePlugin] = []
 
-    private init() {}
+    /// No es privado: cada prueba crea su propio registro vacío y no comparte
+    /// los plugins con las demás pruebas ni con la app.
+    init() {}
 
     /// Añade un plugin. Registrar dos veces el mismo no hace nada.
     func register(_ plugin: FeaturePlugin) {

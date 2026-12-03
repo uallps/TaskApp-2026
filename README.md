@@ -26,6 +26,7 @@ que reexporta SwiftOpenUI, así que `import SwiftUI` funciona sin cambiar el có
 |---|---|---|
 | Base | scheme `TaskApp` | `swift run TaskApp` |
 | Con prioridades | scheme `TaskApp Prioridades` (target con `Prioridades` en *Active Compilation Conditions*) | `swift run --traits Prioridades TaskApp` |
+| Premium (prioridades y fechas de vencimiento) | scheme `TaskApp Premium` (`Premium Prioridades FechasVencimiento`) | `swift run --traits Premium TaskApp` |
 
 ## Almacenamiento (desde la sesión 7)
 
@@ -38,3 +39,16 @@ Las tareas se guardan detrás del protocolo `StorageProvider`, con dos alternati
 
 SwiftData solo existe en los sistemas de Apple: su código está dentro de `#if canImport(SwiftData)`,
 así que en Linux y Windows no se compila y la app guarda siempre en JSON.
+
+## Pruebas (desde la sesión 10)
+
+Las pruebas están en `TaskAppTests/`, con Swift Testing. Se ejecutan una vez por producto:
+
+| Dónde | Cómo |
+|---|---|
+| Xcode | `Cmd+U` con el scheme `TaskApp` (producto base) |
+| Mac, otro producto | `xcodebuild test -project TaskApp.xcodeproj -scheme TaskApp -destination 'platform=macOS' SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG Premium Prioridades FechasVencimiento"` |
+| Linux y Windows | `swift test` (base) o `swift test --traits Premium` |
+
+Los cambios entran en `main` por pull request. El pipeline prueba y compila los nueve productos
+(tres productos en tres sistemas) y comenta en el PR con los enlaces de descarga de los paquetes.

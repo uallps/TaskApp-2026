@@ -13,8 +13,22 @@ struct TaskListView: View {
     var body: some View {
         NavigationStack {
             List {
+                // Cada fila: enlace al detalle de la tarea, con menú contextual para borrarla.
+                // Va escrita aquí dentro y no en una función aparte `-> some View`: con la
+                // función, la vista previa de este fichero se cerraba en Xcode 27.
                 ForEach(viewModel.tasks) { task in
-                    taskRow(task: task)
+                    NavigationLink(destination: TaskDetailView(task: binding(for: task))) {
+                        TaskRowView(
+                            task: task,
+                            showPriorities: config.showPriorities,
+                            toggleCompletion: { viewModel.toggleCompletion(id: task.id) }
+                        )
+                        .contextMenu {
+                            Button("Eliminar tarea") {
+                                viewModel.removeTask(id: task.id)
+                            }
+                        }
+                    }
                 }
             }
             .toolbar {
@@ -26,22 +40,6 @@ struct TaskListView: View {
         }
     }
 
-    /// Una fila: enlace al detalle de la tarea, con menú contextual para borrarla.
-    private func taskRow(task: Task) -> some View {
-        NavigationLink(destination: TaskDetailView(task: binding(for: task))) {
-            TaskRowView(
-                task: task,
-                showPriorities: config.showPriorities,
-                toggleCompletion: { viewModel.toggleCompletion(id: task.id) }
-            )
-            .contextMenu {
-                Button("Eliminar tarea") {
-                    viewModel.removeTask(id: task.id)
-                }
-            }
-        }
-    }
-
     /// Un enlace (Binding) para que el detalle edite la tarea. No toca los datos:
     /// leer y escribir se traducen a métodos del ViewModel.
     private func binding(for task: Task) -> Binding<Task> {
@@ -50,4 +48,11 @@ struct TaskListView: View {
             set: { viewModel.updateTask($0) }
         )
     }
+}
+
+// Vista previa: Xcode la dibuja en el lienzo (Canvas) sin que haya que ejecutar la app
+// y navegar hasta ella. Usa tareas en memoria y una configuración propia: no toca tasks.json.
+#Preview {
+    TaskListView(storageProvider: MockStorageProvider())
+        .environment(AppConfig())
 }

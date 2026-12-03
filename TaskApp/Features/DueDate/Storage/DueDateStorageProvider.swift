@@ -10,9 +10,11 @@ protocol DueDateStorageProvider {
 final class JSONDueDateStorageProvider: DueDateStorageProvider {
     private let fileURL: URL
 
-    init(filename: String = "due-dates.json") {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        fileURL = documents.appendingPathComponent(filename)
+    /// Sin carpeta, usa Documentos. Las pruebas le pasan una carpeta temporal
+    /// para no tocar los datos de verdad.
+    init(filename: String = "due-dates.json", directory: URL? = nil) {
+        let folder = directory ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        fileURL = folder.appendingPathComponent(filename)
     }
 
     func loadDueDates() async throws -> [TaskDueDate] {

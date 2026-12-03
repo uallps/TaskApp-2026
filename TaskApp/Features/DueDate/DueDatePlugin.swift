@@ -17,6 +17,9 @@ final class DueDatePlugin: DataPlugin, ViewPlugin {
     @ObservationIgnored private let storageProvider: DueDateStorageProvider
     @ObservationIgnored private var loaded = false
 
+    /// El último guardado lanzado, para que las pruebas puedan esperarlo.
+    @ObservationIgnored private(set) var lastSave: _Concurrency.Task<Void, Never>?
+
     init(config: AppConfig, storageProvider: DueDateStorageProvider = JSONDueDateStorageProvider()) {
         self.config = config
         self.storageProvider = storageProvider
@@ -85,7 +88,7 @@ final class DueDatePlugin: DataPlugin, ViewPlugin {
 
     private func save() {
         let dueDates = dueDates
-        _Concurrency.Task {
+        lastSave = _Concurrency.Task {
             do {
                 try await storageProvider.saveDueDates(dueDates)
             } catch {

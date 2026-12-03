@@ -30,3 +30,22 @@ struct TaskRowView: View {
         }
     }
 }
+
+// Una vista previa por caso. Cada una aparece como una pestaña en el lienzo.
+#Preview("Pendiente") {
+    TaskRowView(
+        task: Task(title: "Preparar la sesión de pruebas", priority: .high),
+        showPriorities: true,
+        toggleCompletion: {}
+    )
+    .padding()
+}
+
+#Preview("Completada") {
+    TaskRowView(
+        task: Task(title: "Corregir prácticas", isCompleted: true, priority: .medium),
+        showPriorities: true,
+        toggleCompletion: {}
+    )
+    .padding()
+}
