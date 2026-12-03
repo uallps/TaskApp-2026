@@ -13,11 +13,19 @@ final class TaskListViewModel {
     }
 
     @ObservationIgnored private let storageProvider: StorageProvider
+    @ObservationIgnored private let registry: PluginRegistry
     @ObservationIgnored private var loaded = false
 
-    /// Por defecto guarda en JSON; en pruebas se le pasa un MockStorageProvider.
-    init(storageProvider: StorageProvider = JSONStorageProvider()) {
+    /// El último guardado lanzado. Las pruebas esperan a que termine con
+    /// `await viewModel.lastSave?.value` antes de comprobar qué se ha guardado.
+    @ObservationIgnored private(set) var lastSave: _Concurrency.Task<Void, Never>?
+
+    /// Las dependencias se reciben desde fuera (inyección de dependencias): la app usa
+    /// las de verdad y las pruebas pasan otras que pueden controlar y revisar.
+    init(storageProvider: StorageProvider = JSONStorageProvider(),
+         registry: PluginRegistry = .shared) {
         self.storageProvider = storageProvider
+        self.registry = registry
         _Concurrency.Task { await loadTasks() }
     }
 
@@ -46,9 +54,9 @@ final class TaskListViewModel {
     /// antes y después, y el registro avisa a cada plugin de datos (observador).
     func removeTask(id: UUID) {
         guard let task = task(id: id) else { return }
-        PluginRegistry.shared.notifyTaskWillBeDeleted(task)
+        registry.notifyTaskWillBeDeleted(task)
         tasks.removeAll { $0.id == id }
-        PluginRegistry.shared.notifyTaskDidDelete(id: id)
+        registry.notifyTaskDidDelete(id: id)
     }
 
     /// La tarea con ese id, si sigue en la lista.
@@ -66,7 +74,7 @@ final class TaskListViewModel {
     /// el nombre completo evita confundirla con nuestro modelo `Task`.
     private func save() {
         let tasks = tasks
-        _Concurrency.Task {
+        lastSave = _Concurrency.Task {
             do {
                 try await storageProvider.saveTasks(tasks: tasks)
             } catch {

@@ -17,3 +17,11 @@ struct TaskDetailView: View {
         .navigationTitle(task.title)
     }
 }
+
+// `.constant` crea un Binding fijo: el detalle se ve, pero lo que se escribe no se guarda.
+#Preview {
+    NavigationStack {
+        TaskDetailView(task: .constant(Task(title: "Preparar la sesión de pruebas")))
+    }
+    .padding()
+}

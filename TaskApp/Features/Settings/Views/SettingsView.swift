@@ -37,3 +37,9 @@ struct SettingsView: View {
         .navigationTitle("Ajustes")
     }
 }
+
+#Preview {
+    SettingsView()
+        .environment(AppConfig())
+        .padding()
+}

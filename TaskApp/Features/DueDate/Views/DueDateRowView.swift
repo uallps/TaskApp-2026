@@ -12,3 +12,13 @@ struct DueDateRowView: View {
         }
     }
 }
+
+#Preview("Con fecha") {
+    DueDateRowView(date: Date())
+        .padding()
+}
+
+#Preview("Sin fecha") {
+    DueDateRowView(date: nil)
+        .padding()
+}

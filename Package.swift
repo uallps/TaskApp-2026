@@ -11,6 +11,15 @@ let backend: Target.Dependency = .product(name: "BackendWin32", package: "SwiftO
 let backend: Target.Dependency? = nil
 #endif
 
+/// Los ajustes de Swift de la app y de sus pruebas.
+let swiftSettings: [SwiftSetting] = [
+    .swiftLanguageMode(.v5),
+    .defaultIsolation(MainActor.self),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+]
+
 let package = Package(
     name: "TaskApp",
     // Características y productos de la línea: cada trait activo es una variable de
@@ -38,13 +47,14 @@ let package = Package(
             dependencies: ["SwiftUI"],
             path: "TaskApp",
             exclude: ["Assets.xcassets"],
-            swiftSettings: [
-                .swiftLanguageMode(.v5),
-                .defaultIsolation(MainActor.self),
-                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-                .enableUpcomingFeature("InferIsolatedConformances"),
-                .enableUpcomingFeature("MemberImportVisibility"),
-            ]
+            swiftSettings: swiftSettings
+        ),
+        // Las pruebas: `swift test` (o `swift test --traits Premium` para un producto).
+        .testTarget(
+            name: "TaskAppTests",
+            dependencies: ["TaskApp", "SwiftUI"],
+            path: "TaskAppTests",
+            swiftSettings: swiftSettings
         ),
     ]
 )
