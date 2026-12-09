@@ -20,6 +20,12 @@ final class DueDatePlugin: DataPlugin, ViewPlugin {
     /// El último guardado lanzado, para que las pruebas puedan esperarlo.
     @ObservationIgnored private(set) var lastSave: _Concurrency.Task<Void, Never>?
 
+    /// El que usa el registro al cargar el manifiesto: guarda en due-dates.json.
+    convenience init(context: PluginContext) {
+        self.init(config: context.config)
+    }
+
+    /// Las pruebas eligen dónde se guarda.
     init(config: AppConfig, storageProvider: DueDateStorageProvider = JSONDueDateStorageProvider()) {
         self.config = config
         self.storageProvider = storageProvider

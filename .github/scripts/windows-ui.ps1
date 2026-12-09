@@ -1,7 +1,7 @@
 # Prueba de interfaz en Windows: arranca la app, pulsa los controles y guarda
 # capturas y la lista de controles en shots/.
 #   windows-ui.ps1                  producto base (sin plugins)
-#   windows-ui.ps1 -Traits Premium  producto Premium: prioridades y plugin de fechas
+#   windows-ui.ps1 -Traits Premium  producto Premium: prioridades y plugins de fechas y de festivos
 param([string]$Traits = "")
 # Los textos son controles Static (se buscan por texto); los botones con estilo
 # los dibuja SwiftOpenUI (Direct2D). La ventana se coloca siempre en (0,0) con 900x700.
@@ -108,6 +108,31 @@ Send-Text "{DOWN}{ENTER}"; Snap $w "11-borrada"
 if ((Count-Text "Revisar prácticas hoy") -ne 0) { throw "No se ha borrado la tarea" }
 Write-Host "due-dates.json: $(Due-Text)"
 if ((Due-Text) -ne "[]") { throw "El plugin no ha borrado la fecha de la tarea borrada" }
+Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 2
+
+# Plugin Festivos: una tarea que vence el día de Navidad. Los festivos llegan de internet.
+$id = "11111111-2222-3333-4444-555555555555"
+'[{"id":"' + $id + '","title":"Entregar las actas","isCompleted":false}]' | Set-Content (Join-Path $docs 'tasks.json') -Encoding utf8
+# JSONEncoder guarda las fechas en segundos desde el 1-1-2001: 25-12-2026 a las 12:00.
+$utc = [DateTimeKind]::Utc
+$navidad = [int64]([datetime]::new(2026, 12, 25, 12, 0, 0, $utc) - [datetime]::new(2001, 1, 1, 0, 0, 0, $utc)).TotalSeconds
+'[{"taskID":"' + $id + '","date":' + $navidad + '}]' | Set-Content $due -Encoding utf8
+$app = Start-App "$bin\TaskApp.exe" "taskapp3"
+if ($app.HasExited) { throw "La app se ha cerrado al abrirla con una tarea en festivo" }
+$w = Get-AppWindow $app.Id
+# Las fechas siguen apagadas de antes: sin fechas a la vista, Festivos no avisa.
+if ((Count-Like "Festivo:*") -ne 0) { throw "Con las fechas apagadas no debería avisar de festivos" }
+if (-not (Click-Sidebar "Ajustes")) { throw "No está Ajustes en la barra lateral" }
+Snap $w "12-ajustes-festivos"
+if ((Count-Text "Avisar de festivos") -ne 1) { throw "Ajustes no tiene el interruptor del plugin de festivos" }
+if (-not (Click-Text $w "Mostrar fechas de vencimiento")) { throw "No está el ajuste de fechas" }
+if (-not (Click-Sidebar "Tareas")) { throw "No está Tareas en la barra lateral" }
+Start-Sleep -Seconds 4
+Snap $w "13-festivo-en-la-fila"
+if ((Count-Like "Festivo: Navidad*") -ne 1) { throw "La fila no avisa de que la tarea vence en festivo" }
+if (-not (Click-Text $w "Entregar las actas")) { throw "No está la fila Entregar las actas" }
+Snap $w "14-festivo-en-el-detalle"
+if ((Count-Like "Ese día es festivo: Navidad*") -ne 1) { throw "El detalle no avisa del festivo" }
 
 Stop-Process -Id $app.Id -Force
 Write-Host "Prueba de Windows superada"

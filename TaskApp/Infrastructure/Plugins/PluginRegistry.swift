@@ -12,11 +12,51 @@ final class PluginRegistry {
     /// los plugins con las demás pruebas ni con la app.
     init() {}
 
-    /// Añade un plugin. Registrar dos veces el mismo no hace nada.
+    /// Añade un plugin ya creado. Registrar dos veces el mismo no hace nada.
     func register(_ plugin: FeaturePlugin) {
         guard !plugins.contains(where: { $0 === plugin }) else { return }
         plugins.append(plugin)
         print("Plugin registrado: \(plugin.name)")
+    }
+
+    // MARK: - Carga del manifiesto
+
+    /// Crea y registra los plugins de un producto a partir de sus tipos (el manifiesto).
+    /// Antes comprueba que el producto es válido: cada plugin tiene los que requiere.
+    /// Los crea en orden: primero los requeridos, luego los que dependen de ellos.
+    func load(_ manifest: [FeaturePlugin.Type], config: AppConfig) throws {
+        // 1. Cada plugin requerido tiene que estar en el manifiesto.
+        for pluginType in manifest {
+            for required in pluginType.requires where !manifest.contains(where: { $0 == required }) {
+                throw PluginError.missingRequirement(plugin: "\(pluginType)", requires: "\(required)")
+            }
+        }
+
+        // 2. Se crea, en cada vuelta, el primer plugin que ya tiene creados todos los que requiere.
+        let context = PluginContext(config: config, registry: self)
+        var pending = manifest
+        while !pending.isEmpty {
+            guard let index = pending.firstIndex(where: { $0.requires.allSatisfy(isLoaded) }) else {
+                // Quedan plugins, pero todos esperan a otro: se requieren en círculo.
+                throw PluginError.circularRequirement(plugins: pending.map { "\($0)" })
+            }
+            let pluginType = pending.remove(at: index)
+            // Un tipo repetido en el manifiesto se crea una sola vez.
+            if !isLoaded(pluginType) {
+                register(pluginType.init(context: context))
+            }
+        }
+    }
+
+    /// Si ya hay un plugin de ese tipo.
+    private func isLoaded(_ pluginType: FeaturePlugin.Type) -> Bool {
+        plugins.contains { type(of: $0) == pluginType }
+    }
+
+    /// El plugin registrado de un tipo, si lo hay. Así un plugin llega a otro del que
+    /// depende sin que ninguno de los dos pase por el núcleo.
+    func plugin<P: FeaturePlugin>(_ type: P.Type) -> P? {
+        plugins.lazy.compactMap { $0 as? P }.first
     }
 
     /// Los plugins que quieren saber cuándo se borra una tarea.
