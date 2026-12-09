@@ -2,8 +2,13 @@ name: CI
 
 # Compila TaskApp en los tres sistemas. En Linux y Windows además la arranca,
 # pulsa los botones de la sesión (scripts en .github/scripts/) y guarda capturas.
+#
+# Solo se lanza en las ramas de trabajo. En main y en las etiquetas no hace falta:
+# ahí ya compila y prueba todos los productos el flujo «Productos», y repetirlo
+# pide más máquinas de macOS, que son las que más tardan en llegar.
 on:
   push:
+    branches-ignore: [main]   # al poner solo ramas, las etiquetas tampoco lo lanzan
   workflow_dispatch:
 
 jobs:
