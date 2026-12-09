@@ -27,9 +27,12 @@ let package = Package(
     traits: [
         .trait(name: "Prioridades", description: "Característica opcional: prioridad de la tarea"),
         .trait(name: "FechasVencimiento", description: "Característica opcional: plugin de fechas de vencimiento"),
+        // «Festivos requiere FechasVencimiento»: al activar Festivos se activa también la otra.
+        .trait(name: "Festivos", description: "Característica opcional: plugin que avisa de los festivos",
+               enabledTraits: ["FechasVencimiento"]),
         // Un producto es una selección de características.
-        .trait(name: "Premium", description: "Producto Premium: prioridades y fechas de vencimiento",
-               enabledTraits: ["Prioridades", "FechasVencimiento"]),
+        .trait(name: "Premium", description: "Producto Premium: prioridades, fechas de vencimiento y festivos",
+               enabledTraits: ["Prioridades", "FechasVencimiento", "Festivos"]),
     ],
     dependencies: [
         .package(url: "https://github.com/uallps/SwiftOpenUI.git", branch: "uallps"),

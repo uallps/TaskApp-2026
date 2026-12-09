@@ -3,7 +3,7 @@
 # Sin gestor de ventanas, la ventana (800x600) queda en la esquina superior izquierda.
 #   linux-ui.sh               producto base (sin plugins)
 #   linux-ui.sh Prioridades   producto con el trait Prioridades (sin plugins)
-#   linux-ui.sh Premium       producto Premium: prioridades y plugin de fechas
+#   linux-ui.sh Premium       producto Premium: prioridades y plugins de fechas y de festivos
 set -u
 VARIANT=${1:-base}
 OUT=shots/$VARIANT
@@ -25,7 +25,8 @@ for h in "$HOME" "$REAL_HOME"; do
 done
 DUE="$REAL_HOME/Documents/due-dates.json"
 
-start() { "$BIN" > "$OUT/app.log" 2>&1 & APP=$!; sleep 5; }
+# stdbuf -oL: cada línea que escribe la app llega al registro en el momento, no al cerrarla.
+start() { stdbuf -oL "$BIN" >> "$OUT/app.log" 2>&1 & APP=$!; sleep 5; }
 shot()  { import -window root "$OUT/$1.png"; echo "captura: $OUT/$1.png"; }
 click() { xdotool mousemove "$1" "$2" click 1; sleep 1; }
 alive() { kill -0 $APP 2>/dev/null || { echo "La app se ha cerrado"; cat "$OUT/app.log"; exit 1; }; }
@@ -35,6 +36,7 @@ fail()  { echo "FALLO: $1"; cat "$OUT/app.log"; exit 1; }
 # Sin fechas, todas las filas tienen la misma altura.
 if [ "$VARIANT" = base ]; then FILA3=173; TITULO2=124; else FILA3=172; TITULO2=116; fi
 
+rm -f "$OUT/app.log"
 start; alive; shot 1-inicio
 
 # Productos sin el plugin de fechas: ni el detalle ni Ajustes lo muestran y no guarda nada.
@@ -74,4 +76,19 @@ echo "tasks.json:     $(cat "$REAL_HOME/Documents/tasks.json")"
 echo "due-dates.json: $(cat "$DUE")"
 grep -q "Revisar" "$REAL_HOME/Documents/tasks.json" && fail "No se ha borrado la tarea"
 [ "$(cat "$DUE")" = "[]" ] || fail "El plugin no ha borrado la fecha de la tarea borrada"
+
+# Plugin Festivos: una tarea que vence el día de Navidad. Los festivos llegan de internet.
+ID=11111111-2222-3333-4444-555555555555
+echo "[{\"id\":\"$ID\",\"title\":\"Entregar las actas\",\"isCompleted\":false}]" > "$REAL_HOME/Documents/tasks.json"
+# JSONEncoder guarda las fechas en segundos desde el 1-1-2001: 25-12-2026 a las 12:00.
+NAVIDAD=$(( $(date -u -d '2026-12-25 12:00' +%s) - $(date -u -d '2001-01-01 00:00' +%s) ))
+echo "[{\"taskID\":\"$ID\",\"date\":$NAVIDAD}]" > "$DUE"
+start; alive
+click 77 106;       shot 12-ajustes-festivos            # Ajustes: «Avisar de festivos»
+click 284 100                                           # Mostrar fechas: sí otra vez
+click 77 74; sleep 4; shot 13-festivo-en-la-fila        # Tareas: «Festivo: Navidad»
+grep -q "festivos de 2026" "$OUT/app.log" || fail "El plugin no ha descargado los festivos de 2026"
+click 360 67;       shot 14-festivo-en-el-detalle       # detalle: «Ese día es festivo: Navidad»
+alive
+kill $APP
 echo "Prueba de Linux superada ($VARIANT)"
